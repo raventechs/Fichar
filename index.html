@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FichAR</title>
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-512-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head><body>
+<style>
+:root{--bg:#0b1220;--card:#121a2b;--card2:#1a2438;--tx:#e8edf7;--mut:#8b97b1;--ac:#22c55e;--amb:#f59e0b;--red:#ef4444;--bd:#243049}
+[data-theme=light]{--bg:#f3f5f9;--card:#fff;--card2:#eef1f7;--tx:#0f172a;--mut:#64748b;--bd:#dde3ee}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{padding-bottom:84px}
+button{font-family:inherit;cursor:pointer}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;position:sticky;top:0;background:var(--bg);z-index:5}
+.logo{font-weight:800;font-size:20px;letter-spacing:.5px;user-select:none}.logo span{color:var(--ac)}
+.badge{font-size:11px;background:var(--card2);border:1px solid var(--bd);border-radius:20px;padding:3px 9px;color:var(--mut);margin-left:8px}
+.ib{background:var(--card);border:1px solid var(--bd);color:var(--tx);border-radius:12px;width:40px;height:40px;font-size:18px}
+main{padding:0 16px;max-width:560px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;margin-bottom:12px}
+.card.tap{cursor:pointer}.card.tap:active{transform:scale(.99)}
+.mut{color:var(--mut);font-size:13px}.big{font-size:34px;font-weight:800;line-height:1.1}.neg{color:var(--red)}.pos{color:var(--ac)}.warn{color:var(--amb)}
+.btn{display:block;width:100%;border:0;border-radius:16px;background:var(--ac);color:#03230f;font-weight:800;font-size:17px;padding:16px;margin-bottom:12px}
+.btn.xl{font-size:28px;padding:34px 16px;box-shadow:0 8px 24px rgba(34,197,94,.25)}
+.btn.xl.red{box-shadow:0 8px 24px rgba(239,68,68,.25)}.btn.xl.amb{box-shadow:0 8px 24px rgba(245,158,11,.25)}
+.btn.amb{background:var(--amb);color:#2b1a00}
+.btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--bd)}.btn.red{background:var(--red);color:#fff}
+.btn.sm{display:inline-block;width:auto;padding:10px 16px;font-size:14px;margin:0}
+.btn:disabled{opacity:.55}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.grid2 .card{margin:0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.grid3 div{background:var(--card2);border-radius:12px;padding:10px}
+.grid3 b{display:block;font-size:17px;white-space:nowrap}
+.jc{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.chip{background:var(--card2);border:1px solid var(--bd);color:var(--tx);border-radius:30px;padding:10px 16px;font-size:15px;font-weight:600}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#03230f}
+.chips.sc{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chips.sc .chip{white-space:nowrap}
+input,select{width:100%;background:var(--card2);border:1px solid var(--bd);color:var(--tx);border-radius:14px;padding:14px;font-size:18px;margin:6px 0 12px;font-family:inherit}
+label{font-size:13px;color:var(--mut)}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{flex:1;background:none;border:0;color:var(--mut);font-size:11px;padding:6px 0;font-weight:600}
+nav button i{display:block;font-style:normal;font-size:21px}nav button.on{color:var(--ac)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--bg);border-radius:24px 24px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border:1px solid var(--bd)}
+.sh h3{margin:0 0 6px;font-size:20px}.sh ul{padding-left:20px;line-height:1.6;margin:8px 0 16px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:11px 18px;border-radius:30px;font-weight:700;font-size:14px;z-index:40;opacity:0;pointer-events:none;transition:.25s;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+.bars{display:flex;align-items:flex-end;gap:4px;height:150px;margin:10px 0 4px}
+.bc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.bb{width:100%;background:var(--card2);border:1px solid var(--bd);border-radius:8px 8px 3px 3px;min-height:3px}
+.bb.hi{background:var(--ac);border-color:var(--ac)}
+.bv{font-size:10px;color:var(--mut);margin-bottom:3px;white-space:nowrap}.bl{font-size:11px;color:var(--mut);margin-top:5px;white-space:nowrap}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd);gap:10px}.row:last-child{border:0}
+.row b{font-size:16px;white-space:nowrap}
+.wf{height:10px;border-radius:6px;background:var(--card2);overflow:hidden;margin-top:6px}.wf>div{height:100%;background:var(--ac);border-radius:6px}
+.rk{padding:10px 0;border-bottom:1px solid var(--bd);cursor:pointer}.rk:last-child{border:0}
+#splash{position:fixed;inset:0;background:#0b1220;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s}
+#splash .w{font-size:38px;font-weight:800;color:#e8edf7}#splash .w span{color:#22c55e}
+.road{width:200px;height:4px;background:#243049;border-radius:4px;margin-top:22px;overflow:hidden;position:relative}
+.road:after{content:"";position:absolute;left:-40%;width:40%;height:100%;background:#22c55e;border-radius:4px;animation:go 1s infinite linear}
+@keyframes go{to{left:100%}}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:var(--card2);color:var(--mut)}
+.tag.ok{color:var(--ac)}.tag.no{color:var(--red)}
+.clock{font-size:56px;font-weight:800;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--mut)}.dot.w{background:var(--ac)}.dot.b{background:var(--amb)}
+.priv{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mut);margin:-2px 2px 14px}
+.code{font-size:34px;font-weight:800;letter-spacing:6px;text-align:center}
+.banner{background:var(--card2);border:1px dashed var(--bd);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--mut);margin-bottom:12px}
+</style>
+
+<div id="splash"><div class="w">Fich<span>AR</span></div><div class="road"></div></div>
+<header>
+  <div style="display:flex;align-items:center"><div class="logo" onclick="logoTap()">Fich<span>AR</span></div><span class="badge" id="rolBadge"></span></div>
+  <button class="ib" onclick="toggleTema()" id="temaBtn">🌙</button>
+</header>
+<main id="view"></main>
+<nav id="nav"></nav>
+<div id="ov"></div>
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+'use strict';
+window.confirm=function(){return true;}; /* prueba: el visor no muestra confirm() */
+/* ====== CONFIG ====== */
+const VER='1.0.0', KEY='fichar_v1', ADMIN_PIN='2580', ADMIN_EMAIL='REEMPLAZAR', WA='5491136547592';
+const DAY=864e5, MIN=6e4, HR=36e5, DEMO_DIAS=14, LIM_INI=5;
+const PRECIO={inicial:90000,porEmpleado:5000,minimo:5};
+const FB={apiKey:'REEMPLAZAR',authDomain:'REEMPLAZAR.firebaseapp.com',projectId:'REEMPLAZAR',appId:'REEMPLAZAR'};
+const FB_ON=FB.apiKey!=='REEMPLAZAR' && typeof firebase!=='undefined';
+const DIAS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const LBL={in:'Entrada',bs:'Inicio de break',be:'Fin de break',out:'Salida'};
+const ICO={in:'🟢',bs:'☕',be:'↩️',out:'🔴'};
+
+/* ====== ESTADO ====== */
+let S={cfg:{nombre:'',tema:'dark'},emp:{id:null,rol:null},consent:false,demo:null};
+try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x){S=Object.assign(S,x);S.cfg=Object.assign({nombre:'',tema:'dark'},x.cfg||{});S.emp=x.emp||{id:null,rol:null};}}catch(e){}
+let tab='fichar',per='sem',eper='sem',efil='all',taps=[],auth=null,db=null,me=null,EMP=null,M=[],unsubE=null,unsubM=null,busy=false,booted=false;
+
+/* ====== UTIL ====== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const hhmm=t=>new Date(t).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
+const fdia=t=>DIAS[new Date(t).getDay()]+' '+new Date(t).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});
+const horasStr=ms=>{const m=Math.max(0,Math.round(ms/MIN));return Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';};
+const hDec=ms=>(ms/HR).toFixed(1).replace('.0','');
+const sod=ts=>{const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime();};
+const ms=v=>v&&v.toMillis?v.toMillis():(v==null?null:+v);
+const nombre=u=>(EMP&&EMP.empleados&&EMP.empleados[u]&&EMP.empleados[u].nombre)||'Empleado';
+const corto=u=>nombre(u).split(' ')[0];
+const esDueno=()=>S.emp.rol==='owner';
+const esAdmin=()=>!!(me&&me.email&&ADMIN_EMAIL!=='REEMPLAZAR'&&me.email===ADMIN_EMAIL);
+function rango(p){const n=Date.now(),s=sod(n);if(p==='hoy')return[s,s+DAY];
+  if(p==='sem'){const k=(new Date(s).getDay()+6)%7;const a=new Date(s);a.setDate(a.getDate()-k);const b=new Date(a);b.setDate(b.getDate()+7);return[+a,+b];}
+  const d=new Date(s);d.setDate(1);const e=new Date(d);e.setMonth(e.getMonth()+1);return[+d,+e];}
+function dias(a,b){const o=[];const d=new Date(a);while(+d<b){o.push(+d);d.setDate(d.getDate()+1);}return o;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('No se pudo guardar en el teléfono');}}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600);}
+
+/* ====== CÁLCULOS ====== */
+function jornada(u,day){
+  const now=Date.now(),ps=M.filter(p=>p.uid===u&&sod(p.t)===day).sort((a,b)=>a.t-b.t);
+  let w=0,b=0,mode='off',last=0,first=null,out=null,fz=false,sinUb=false;
+  for(const p of ps){
+    if(p.z===false)fz=true;if(p.z===null&&EMP&&EMP.lugar)sinUb=true;
+    if(p.y==='in'&&mode==='off'){mode='w';last=p.t;if(first===null)first=p.t;}
+    else if(p.y==='bs'&&mode==='w'){w+=p.t-last;mode='b';last=p.t;}
+    else if(p.y==='be'&&mode==='b'){b+=p.t-last;mode='w';last=p.t;}
+    else if(p.y==='out'&&mode!=='off'){if(mode==='w')w+=p.t-last;else b+=p.t-last;mode='off';out=p.t;}
+  }
+  if(mode!=='off'){const lim=day===sod(now)?now:last;if(mode==='w')w+=lim-last;else b+=lim-last;}
+  let tarde=false;
+  if(first!==null&&EMP&&EMP.horaEntrada){const [h,m]=EMP.horaEntrada.split(':').map(Number);tarde=first>day+((h*60+m+(EMP.tolerancia||0))*MIN);}
+  return{ps,w,b,mode,first,out,fz,sinUb,tarde,abierta:mode!=='off'&&day!==sod(now)};
+}
+const totalU=(u,a,b)=>dias(a,b).filter(d=>d<=Date.now()).reduce((s,d)=>s+jornada(u,d).w,0);
+const uids=()=>EMP&&EMP.empleados?Object.keys(EMP.empleados):[];
+
+/* ====== GRÁFICOS ====== */
+function bars(items,fm){const mx=Math.max(1,...items.map(i=>i.v));const many=items.length>10;
+  return '<div class="bars">'+items.map((i,k)=>`<div class="bc"><div class="bv">${i.v>0&&!many?esc(fm(i.v)):''}</div><div class="bb ${i.hi?'hi':''}" style="height:${Math.max(3,i.v/mx*100)}%"></div><div class="bl">${!many||k%5===0||k===items.length-1?esc(i.l):'&nbsp;'}</div></div>`).join('')+'</div>';}
+
+/* ====== UI BASE ====== */
+function sheet(h){$('#ov').innerHTML=`<div class="ov" onclick="if(event.target===this)closeSheet()"><div class="sh">${h}</div></div>`;}
+function closeSheet(){$('#ov').innerHTML='';}
+function go(t){tab=t;render();window.scrollTo(0,0);}
+function toggleTema(){S.cfg.tema=S.cfg.tema==='dark'?'light':'dark';save();applyTema();}
+function applyTema(){document.documentElement.setAttribute('data-theme',S.cfg.tema);$('#temaBtn').textContent=S.cfg.tema==='dark'?'🌙':'☀️';document.querySelector('meta[name=theme-color]').content=S.cfg.tema==='dark'?'#0b1220':'#f3f5f9';}
+function perChips(cur,fn){return '<div class="chips">'+[['hoy','Hoy'],['sem','Esta semana'],['mes','Este mes']].map(([k,l])=>`<button class="chip ${cur===k?'on':''}" onclick="${fn}('${k}')">${l}</button>`).join('')+'</div>';}
+
+/* ====== PRUEBA / BLOQUEO ====== */
+const vence=()=>EMP?ms(EMP.demoHasta):null;
+const bloqueada=()=>{const v=vence();return v!=null&&v<Date.now();};
+function diasPrueba(){const v=vence();return v==null?null:Math.max(0,Math.ceil((v-Date.now())/DAY));}
+function waLink(t){return 'https://wa.me/'+WA+'?text='+encodeURIComponent(t);}
+function verBloqueo(){sheet(`<h3>Tu prueba terminó</h3><p class="mut">Tus registros siguen guardados y no se borra nada. Para seguir marcando, activá tu plan.</p>
+  <a class="btn" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink('Hola, quiero activar FichAR para '+(EMP&&EMP.nombre||'mi empresa'))}">Activar por WhatsApp</a><button class="btn sec" onclick="closeSheet()">Cerrar</button>`);}
+
+/* ====== UBICACIÓN (solo al marcar) ====== */
+function geo(maxMs){return new Promise(res=>{if(!navigator.geolocation)return res(null);let done=false;const fin=v=>{if(!done){done=true;clearTimeout(t);res(v);}};const t=setTimeout(()=>fin(null),maxMs);
+  try{navigator.geolocation.getCurrentPosition(p=>fin({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),()=>fin(null),{enableHighAccuracy:true,timeout:maxMs-500,maximumAge:0});}catch(e){fin(null);}});}
+function dist(a,b){const R=6371e3,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+function consentSheet(y){
+  sheet(`<div style="font-size:40px">📍</div><h3>Confirmamos que estás en tu lugar de trabajo</h3><p class="mut">Para que tu marca sea válida, el teléfono te va a pedir permiso de ubicación una sola vez.</p>
+  <ul><li>Se usa solo en el momento en que tocás el botón.</li><li>No hay seguimiento en segundo plano ni historial de recorridos.</li><li>Tu empresa solo ve si estabas dentro o fuera del local.</li></ul>
+  <button class="btn" onclick="S.consent=true;save();fichar('${y}')">Entendido, continuar</button><button class="btn sec" onclick="closeSheet()">Ahora no</button>`);}
+async function fichar(y){
+  if(busy)return;if(bloqueada())return verBloqueo();if(!S.consent)return consentSheet(y);
+  busy=true;sheet('<h3>📍 Confirmando que estás en el local…</h3><p class="mut">Tarda unos segundos.</p>');
+  const L=EMP&&EMP.lugar;let p=L?await geo(FB_ON?12000:2500):null;busy=false;
+  if(!L)return guardar(y,null,null);
+  if(!p&&!FB_ON)return guardar(y,true,0); /* demo sin GPS: se simula dentro del local */
+  if(!p){sheet(`<h3 class="warn">No pudimos confirmar tu ubicación</h3><p class="mut">Revisá que el GPS esté activo y que FichAR tenga permiso de ubicación en los ajustes del teléfono. También podés marcar igual: tu encargado lo verá como "sin ubicación".</p>
+    <button class="btn" onclick="fichar('${y}')">Reintentar</button><button class="btn amb" onclick="guardar('${y}',null,null)">Marcar igual con aviso</button><button class="btn sec" onclick="closeSheet()">Cancelar</button>`);return;}
+  const d=Math.round(dist(p,L)),ok=d-Math.min(p.acc||0,50)<=L.radio;
+  if(ok)return guardar(y,true,d);
+  sheet(`<h3 class="neg">Parece que no estás en el local</h3><p class="mut">Estás a unos ${d>=1000?(d/1000).toFixed(1).replace('.',',')+' km':d+' m'} de la zona de trabajo. Si estás en una tarea externa o la señal falla, podés marcar igual y tu encargado lo verá como "fuera de zona".</p>
+  <button class="btn red" onclick="guardar('${y}',false,${d})">Marcar igual con aviso</button><button class="btn sec" onclick="closeSheet()">Cancelar</button>`);}
+function guardar(y,z,d){
+  closeSheet();const rec={id:uid(),uid:me.uid,nombre:miNombre(),y,t:Date.now(),z,d};
+  if(!FB_ON){M.push(rec);S.demo.m=M;save();}
+  else{M.push(rec);db.collection('empresas').doc(S.emp.id).collection('marcas').doc(rec.id).set(rec).catch(e=>{M=M.filter(x=>x.id!==rec.id);render();toast(bloqueada()?'Prueba vencida':'No se pudo registrar. Reintentá.');logErr(e);});}
+  render();toast(ICO[y]+' '+LBL[y]+' '+hhmm(rec.t)+(z===true?' · en el local':z===false?' · fuera de zona':''));}
+const miNombre=()=>S.cfg.nombre||(me&&me.displayName)||nombre(me&&me.uid);
+
+/* ====== VISTAS ====== */
+function vLogin(){return `<div class="card" style="margin-top:30px;text-align:center"><div style="font-size:46px">⏱️</div><div class="big" style="margin:8px 0">Fich<span class="pos">AR</span></div>
+  <p class="mut">El reloj de fichaje en el celular. Entrada, break y salida en un toque.</p><button class="btn" onclick="login()">Entrar con Google</button></div>`;}
+function vSinEmpresa(){return `<div class="card"><b>Todavía no estás en una empresa</b><p class="mut">Si sos empleado, pedile el código a tu encargado. Si sos dueño, creá tu empresa y probala ${DEMO_DIAS} días sin costo.</p><button class="btn" onclick="go('cfg')">Ir a Ajustes</button></div>`;}
+function vFichar(){
+  if(!S.emp.id)return vSinEmpresa();
+  const now=Date.now(),t=sod(now),J=jornada(me.uid,t);
+  const st={off:J.out?'Jornada terminada':'Todavía no marcaste',w:'Trabajando desde '+(J.first?hhmm(J.first):''),b:'En break'}[J.mode];
+  let btns='';
+  if(J.mode==='off')btns=`<button class="btn xl" onclick="fichar('in')">${J.out?'Volver a entrar':'Marcar entrada'}</button>`;
+  else if(J.mode==='w')btns=`<button class="btn xl red" onclick="fichar('out')">Marcar salida</button><button class="btn sec" onclick="fichar('bs')">☕ Empezar break</button>`;
+  else btns=`<button class="btn xl amb" onclick="fichar('be')">Terminar break</button>`;
+  const dp=diasPrueba();
+  const [sa,sb]=rango('sem'),[ma,mb]=rango('mes');
+  return (!FB_ON?`<div class="banner">Modo demo: datos de ejemplo de "${esc(EMP.nombre)}". Probá marcar y mirá la pestaña Equipo.</div>`:'')+
+  (bloqueada()?`<div class="card tap" onclick="verBloqueo()"><b class="neg">Prueba vencida</b><div class="mut">Tus datos están guardados. Tocá para activar.</div></div>`:(dp!=null&&dp<=3&&esDueno()?`<div class="card tap" onclick="verBloqueo()"><b class="warn">Te quedan ${dp} días de prueba</b><div class="mut">Tocá para activar tu plan.</div></div>`:''))+
+  `<div class="card"><div class="mut">${esc(EMP.nombre||'')} · ${new Date(now).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})}</div>
+  <div class="clock" style="margin:8px 0 10px">${hhmm(now)}</div><div><span class="dot ${J.mode}"></span><b>${st}</b></div></div>
+  ${btns}
+  <div class="priv"><span>📍</span><span>Solo al marcar confirmamos que estás en el local. No seguimos tu ubicación en ningún otro momento.</span></div>
+  <div class="card"><b>Tu tarjeta de hoy</b>${J.ps.length?J.ps.map(p=>`<div class="row"><span>${ICO[p.y]} ${LBL[p.y]}</span><span><b>${hhmm(p.t)}</b> ${zTag(p)}</span></div>`).join(''):'<p class="mut">Sin marcas todavía. Tocá el botón verde al llegar.</p>'}
+  <div class="grid3"><div><span class="mut">Hoy</span><b>${horasStr(J.w)}</b></div><div><span class="mut">Semana</span><b>${horasStr(totalU(me.uid,sa,sb))}</b></div><div><span class="mut">Mes</span><b>${horasStr(totalU(me.uid,ma,mb))}</b></div></div></div>`;}
+function zTag(p){return p.z===true?'<span class="tag ok">✓ local</span>':p.z===false?'<span class="tag no">fuera</span>':(EMP&&EMP.lugar?'<span class="tag">sin ubic.</span>':'');}
+
+function setPer(p){per=p;render();}
+function vHoras(){
+  if(!S.emp.id)return vSinEmpresa();
+  const [a,b]=rango(per),ds=dias(a,b).filter(d=>d<=Date.now()),js=ds.map(d=>({d,J:jornada(me.uid,d)})).filter(x=>x.J.first!==null);
+  const tot=js.reduce((s,x)=>s+x.J.w,0),s=sod(Date.now());
+  const l7=[];for(let i=6;i>=0;i--){const d=s-i*DAY;l7.push({l:DIAS[new Date(d).getDay()],v:jornada(me.uid,d).w,hi:i===0});}
+  return perChips(per,'setPer')+`<div class="card"><div class="mut">Horas trabajadas ${{hoy:'hoy',sem:'esta semana',mes:'este mes'}[per]}</div><div class="big pos">${horasStr(tot)}</div>
+  <div class="mut" style="margin-top:6px">${js.length} ${js.length===1?'día':'días'} · promedio ${horasStr(js.length?tot/js.length:0)} · ${js.filter(x=>x.J.tarde).length} llegadas tarde</div></div>
+  <div class="card"><b>Últimos 7 días</b>${bars(l7,v=>hDec(v)+'h')}</div>
+  <div class="card" style="padding:4px 16px">${js.length?js.reverse().map(x=>`<div class="row"><div><div>${fdia(x.d)}</div><div class="mut">${hhmm(x.J.first)} → ${x.J.mode==='off'?hhmm(x.J.out):(x.J.abierta?'sin salida':'en curso')} · break ${horasStr(x.J.b)}</div></div><b>${horasStr(x.J.w)}</b></div>`).join(''):'<p class="mut">Sin registros en este período.</p>'}</div>`;}
+
+function setEper(p){eper=p;render();}
+function setEfil(u){efil=efil===u?'all':u;render();}
+function vEquipo(){
+  if(!esDueno())return '';
+  const now=Date.now(),t=sod(now),[a,b]=rango(eper),ds=dias(a,b),ids=efil==='all'?uids():[efil];
+  const filas=[];ds.filter(d=>d<=now).forEach(d=>ids.forEach(u=>{const J=jornada(u,d);if(J.first!==null)filas.push({d,u,J});}));
+  const tot=filas.reduce((s,x)=>s+x.J.w,0),tarde=filas.filter(x=>x.J.tarde).length,fz=filas.filter(x=>x.J.fz||x.J.sinUb).length,sinSal=filas.filter(x=>x.J.abierta).length;
+  const pres=uids().map(u=>({u,J:jornada(u,t)})).filter(x=>x.J.mode!=='off');
+  const rank=uids().map(u=>({u,w:totalU(u,a,b)})).sort((x,y)=>y.w-x.w),rmx=Math.max(1,rank[0]?rank[0].w:1);
+  let ch;
+  if(eper==='hoy')ch=uids().filter(u=>ids.includes(u)).map(u=>({l:corto(u),v:jornada(u,t).w}));
+  else ch=ds.map(d=>({l:eper==='mes'?String(new Date(d).getDate()):DIAS[new Date(d).getDay()],v:d>now?0:ids.reduce((s,u)=>s+jornada(u,d).w,0),hi:d===t}));
+  const pn={hoy:'hoy',sem:'esta semana',mes:'este mes'}[eper];
+  return perChips(eper,'setEper')+
+  `<div class="chips sc"><button class="chip ${efil==='all'?'on':''}" onclick="efil='all';render()">Todos</button>${uids().map(u=>`<button class="chip ${efil===u?'on':''}" onclick="setEfil('${esc(u)}')">${esc(corto(u))}</button>`).join('')}</div>
+  <div class="card"><div class="mut">${efil==='all'?'Horas del equipo':'Horas de '+esc(nombre(efil))} ${pn}</div><div class="big pos">${horasStr(tot)}</div>
+  <div class="mut" style="margin-top:6px">Ahora en el local: ${pres.length?pres.map(x=>`<span class="dot ${x.J.mode}" style="margin-left:6px"></span>${esc(corto(x.u))}${x.J.mode==='b'?' (break)':''}`).join(''):'nadie'}</div></div>
+  <div class="grid2">
+   <div class="card"><div class="mut">Promedio por jornada</div><div style="font-size:22px;font-weight:800">${horasStr(filas.length?tot/filas.length:0)}</div><div class="mut">${filas.length} jornadas</div></div>
+   <div class="card"><div class="mut">Llegadas tarde</div><div style="font-size:22px;font-weight:800" class="${tarde?'neg':''}">${tarde}</div><div class="mut">después de ${esc(EMP.horaEntrada||'—')} + ${EMP.tolerancia||0} min</div></div>
+   <div class="card"><div class="mut">Fuera de zona / sin ubic.</div><div style="font-size:22px;font-weight:800" class="${fz?'neg':''}">${fz}</div><div class="mut">jornadas con aviso</div></div>
+   <div class="card"><div class="mut">Sin marcar salida</div><div style="font-size:22px;font-weight:800" class="${sinSal?'warn':''}">${sinSal}</div><div class="mut">días anteriores</div></div>
+  </div>
+  <div class="card"><b>${eper==='hoy'?'Horas de hoy por empleado':'Horas por día'}</b>${bars(ch,v=>hDec(v)+'h')}</div>
+  <div class="card"><b>Ranking de horas · ${pn}</b>${rank.map((x,i)=>`<div class="rk" onclick="setEfil('${esc(x.u)}')"><div class="jc"><span>${i===0&&x.w>0?'🏆':(i+1)+'.'} ${efil===x.u?'<b>':''}${esc(nombre(x.u))}${efil===x.u?'</b>':''}</span><b>${horasStr(x.w)}</b></div><div class="wf"><div style="width:${x.w/rmx*100}%"></div></div></div>`).join('')||'<p class="mut">Todavía no hay empleados.</p>'}</div>
+  <div class="card" style="padding:4px 16px"><div class="jc" style="padding:10px 0"><b>Registros</b><button class="btn sm sec" onclick="exportCSV()">Exportar CSV</button></div>
+  ${filas.length?filas.sort((x,y)=>y.d-x.d||nombre(x.u).localeCompare(nombre(y.u))).slice(0,80).map(x=>`<div class="row" style="cursor:pointer" onclick="verDia('${esc(x.u)}',${x.d})"><div><div>${esc(nombre(x.u))} ${x.J.fz?'<span class="tag no">fuera</span>':''}${x.J.sinUb?'<span class="tag">sin ubic.</span>':''}</div><div class="mut">${fdia(x.d)} · <span class="${x.J.tarde?'neg':''}">${hhmm(x.J.first)}</span> → ${x.J.mode==='off'?hhmm(x.J.out):(x.J.abierta?'sin salida':'en curso')}</div></div><b>${horasStr(x.J.w)}</b></div>`).join(''):'<p class="mut">Sin registros en este período.</p>'}</div>`;}
+function verDia(u,d){const J=jornada(u,d);
+  sheet(`<h3>${esc(nombre(u))}</h3><div class="mut">${fdia(d)} · trabajado ${horasStr(J.w)} · break ${horasStr(J.b)}</div><div class="card" style="margin-top:12px;padding:4px 16px">
+  ${J.ps.map(p=>`<div class="row"><span>${ICO[p.y]} ${LBL[p.y]}<div class="mut">${p.z===false?'a '+p.d+' m del local':p.z===true?'dentro del local':'sin ubicación'}</div></span><span><b>${hhmm(p.t)}</b> <button class="btn sm sec" onclick="anular('${esc(p.id)}')">Anular</button></span></div>`).join('')}</div>
+  <p class="mut">Anulá una marca solo si fue un error.</p><button class="btn sec" onclick="closeSheet()">Cerrar</button>`);}
+function anular(id){if(!confirm('¿Anular esta marca?'))return;
+  if(!FB_ON){M=M.filter(x=>x.id!==id);S.demo.m=M;save();}
+  else{M=M.filter(x=>x.id!==id);db.collection('empresas').doc(S.emp.id).collection('marcas').doc(id).delete().catch(e=>{toast('No se pudo anular');logErr(e);});}
+  closeSheet();render();toast('Marca anulada');}
+
+function vCfg(){
+  const e=EMP,own=esDueno(),dp=diasPrueba();
+  let emp='';
+  if(!S.emp.id)emp=`<p class="mut">Dueño: creá tu empresa y probala ${DEMO_DIAS} días sin costo. Empleado: unite con el código que te pasa tu encargado.</p>
+    <label>Nombre de la empresa</label><input id="c_emp" maxlength="60" placeholder="Ej.: Panadería La Espiga"><button class="btn" onclick="crearEmpresa()">Soy dueño: crear empresa</button>
+    <label>O unite con un código</label><input id="c_code" maxlength="6" placeholder="CÓDIGO" style="text-transform:uppercase;text-align:center"><button class="btn sec" onclick="unirme()">Unirme como empleado</button>`;
+  else if(own){const n=uids().length,lim=e.limiteEmpleados||LIM_INI,msg=`Sumate a ${e.nombre||'la empresa'} en FichAR con este código: ${e.codigoActual||''}  ${location.href.split('#')[0]}`;
+    emp=`<div class="mut">Código para tus empleados</div><div class="code">${esc(e.codigoActual||'—')}</div>
+    <div class="grid2" style="margin:10px 0"><a class="btn sm" style="text-align:center;text-decoration:none;padding:14px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">WhatsApp</a><button class="btn sm sec" style="padding:14px" onclick="copiar(decodeURIComponent('${encodeURIComponent(msg)}'))">Copiar</button></div>
+    <div class="mut">Personas: ${n} de ${lim} (plan actual)</div>`+uids().map(u=>`<div class="row"><span>${esc(nombre(u))}${u===e.ownerUid?' <span class="tag">dueño</span>':''}</span>${u===e.ownerUid?'':`<button class="btn sm sec" onclick="quitar('${esc(u)}')">Quitar</button>`}</div>`).join('');}
+  else emp=`<p>Estás en <b>${esc(e&&e.nombre||'tu empresa')}</b>. Tus marcas las ve tu encargado.</p><button class="btn sec" onclick="salir()">Salir de la empresa</button>`;
+  const L=e&&e.lugar;
+  return `<div class="card"><b>Mis datos</b><label>Nombre y apellido</label><input id="c_nom" maxlength="40" value="${esc(S.cfg.nombre||(me&&me.displayName)||'')}"><button class="btn" onclick="saveNom()">Guardar</button></div>
+  <div class="card"><b>Empresa</b><div style="margin-top:8px">${emp}</div></div>
+  ${own?`<div class="card"><b>Lugar de trabajo</b><p class="mut">${L?`Configurado · radio ${L.radio} m`:'Sin configurar: las marcas no se validan por zona.'}</p>
+   <button class="btn sec" onclick="fijarLugar()">📍 Estoy en el local: usar esta ubicación</button>
+   <label>Radio de tolerancia</label><div class="chips">${[50,100,200,400].map(r=>`<button class="chip ${L&&L.radio===r?'on':''}" onclick="setRadio(${r})">${r} m</button>`).join('')}</div></div>
+  <div class="card"><b>Horario de entrada</b><div class="grid2" style="margin:8px 0 0"><div><label>Hora</label><input id="c_hora" type="time" value="${esc(e.horaEntrada||'09:00')}"></div><div><label>Tolerancia (min)</label><input id="c_tol" type="number" inputmode="numeric" value="${e.tolerancia||10}"></div></div><button class="btn" onclick="saveHorario()">Guardar horario</button></div>
+  <div class="card"><b>Plan</b><p class="mut">${dp==null?'Plan activo.':bloqueada()?'Prueba vencida. Tus datos están guardados.':'Prueba gratis: quedan '+dp+' días.'}</p><div class="row"><span>Arranque (pago único)</span><b>$${PRECIO.inicial.toLocaleString('es-AR')}</b></div><div class="row"><span>Por mes (${Math.max(PRECIO.minimo,uids().length)} personas × $${PRECIO.porEmpleado.toLocaleString('es-AR')})</span><b>$${(Math.max(PRECIO.minimo,uids().length)*PRECIO.porEmpleado).toLocaleString('es-AR')}</b></div><p class="mut">Mínimo ${PRECIO.minimo} personas. Ajuste trimestral por IPC. Si no se paga se bloquea el acceso, nunca se borran datos.</p><a class="btn sec" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${waLink('Hola, quiero activar FichAR para '+(e.nombre||'mi empresa'))}">Activar o cambiar plan por WhatsApp</a></div>`:''}
+  <div class="card"><b>Privacidad</b><p class="mut">FichAR pide la ubicación solo al tocar Marcar y guarda únicamente si estabas dentro o fuera del local. No hay seguimiento en segundo plano.</p></div>
+  ${FB_ON&&me?'<button class="btn sec" onclick="logout()">Cerrar sesión</button>':''}
+  <p class="mut" style="text-align:center">FichAR v${VER}</p>`;}
+
+function render(){
+  if(FB_ON&&!me){$('#nav').innerHTML='';$('#view').innerHTML=booted?vLogin():'';$('#rolBadge').style.display='none';return;}
+  const own=esDueno();
+  const tabs=[['fichar','⏱️','Fichar'],['horas','📊','Mis horas']].concat(own?[['equipo','👥','Equipo']]:[]).concat([['cfg','⚙️','Ajustes']]);
+  if(tab==='equipo'&&!own)tab='fichar';
+  $('#nav').innerHTML=tabs.map(([k,i,l])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')"><i>${i}</i>${l}</button>`).join('');
+  $('#rolBadge').textContent=!FB_ON?'Demo':own?'Dueño':(S.emp.rol==='emp'?'Empleado':'');$('#rolBadge').style.display=$('#rolBadge').textContent?'':'none';
+  $('#view').innerHTML=({fichar:vFichar,horas:vHoras,equipo:vEquipo,cfg:vCfg}[tab])();
+}
+
+/* ====== AJUSTES ====== */
+function saveNom(){const n=$('#c_nom').value.trim().slice(0,40);if(!n)return toast('Escribí tu nombre');S.cfg.nombre=n;save();
+  if(S.emp.id&&EMP){EMP.empleados=EMP.empleados||{};EMP.empleados[me.uid]={nombre:n};if(!FB_ON){S.demo.emp=EMP;save();}else db.collection('empresas').doc(S.emp.id).update({['empleados.'+me.uid]:{nombre:n}}).catch(logErr);}
+  if(FB_ON)db.collection('usuarios').doc(me.uid).set({nombre:n,ult:Date.now()},{merge:true}).catch(()=>{});
+  toast('Guardado');render();}
+function patchEmp(p,ok){Object.assign(EMP,p);if(!FB_ON){S.demo.emp=EMP;save();render();toast(ok);return;}
+  db.collection('empresas').doc(S.emp.id).update(p).then(()=>toast(ok)).catch(e=>{toast('No se pudo guardar');logErr(e);});render();}
+async function fijarLugar(){toast('Buscando tu ubicación…');const p=await geo(15000);
+  if(!p){if(!FB_ON)return patchEmp({lugar:{lat:-34.6037,lng:-58.3816,radio:(EMP.lugar&&EMP.lugar.radio)||100}},'Local fijado (demo)');return toast('No se pudo obtener la ubicación. Activá el GPS.');}
+  patchEmp({lugar:{lat:p.lat,lng:p.lng,radio:(EMP.lugar&&EMP.lugar.radio)||100}},'Local guardado');}
+function setRadio(r){if(!EMP.lugar)return toast('Primero fijá la ubicación del local');patchEmp({lugar:Object.assign({},EMP.lugar,{radio:r})},'Radio: '+r+' m');}
+function saveHorario(){const h=$('#c_hora').value||'09:00',t=Math.max(0,Math.min(120,parseInt($('#c_tol').value,10)||0));patchEmp({horaEntrada:h,tolerancia:t},'Horario guardado');}
+
+/* ====== EXPORT ====== */
+function download(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function exportCSV(){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',[a,b]=rango(eper),ids=efil==='all'?uids():[efil];
+  const rows=[['fecha','empleado','entrada','salida','break_min','horas','llegada_tarde','fuera_de_zona']];
+  dias(a,b).filter(d=>d<=Date.now()).forEach(d=>ids.forEach(u=>{const J=jornada(u,d);if(J.first===null)return;
+    rows.push([new Date(d).toLocaleDateString('es-AR'),nombre(u),hhmm(J.first),J.mode==='off'?hhmm(J.out):'',Math.round(J.b/MIN),(J.w/HR).toFixed(2).replace('.',','),J.tarde?'si':'no',J.fz?'si':'no']);}));
+  download('fichar-'+new Date().toISOString().slice(0,10)+'.csv','﻿'+rows.map(r=>r.map(q).join(';')).join('\n'),'text/csv');}
+function copiar(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copiado')).catch(()=>toast('No se pudo copiar'));}
+
+/* ====== DEMO ====== */
+function seedDemo(){
+  let s=20261;const r=()=>(s=s*16807%2147483647)/2147483647;
+  const emp={nombre:'Panadería La Espiga',ownerUid:'yo',codigoActual:'K7M2QX',limiteEmpleados:10,demoHasta:Date.now()+DEMO_DIAS*DAY,horaEntrada:'09:00',tolerancia:10,lugar:{lat:-34.6037,lng:-58.3816,radio:100},
+    empleados:{yo:{nombre:'Vos (dueño)'},e1:{nombre:'Lucía Fernández'},e2:{nombre:'Martín Gómez'},e3:{nombre:'Sofía Suárez'},e4:{nombre:'Diego Romero'},e5:{nombre:'Valentina Paz'}}};
+  const m=[],now=Date.now(),t0=sod(now);
+  for(let i=34;i>=0;i--){const d=new Date(t0);d.setDate(d.getDate()-i);const day=+d,dw=d.getDay();if(dw===0)continue;
+    for(const u of ['e1','e2','e3','e4','e5']){if(dw===6&&r()<.5)continue;if(r()<.05)continue;
+      const late=r()<.12,st=day+(8*60+40+r()*30+(late?25+r()*30:0))*MIN,bs=st+(4*60+r()*50)*MIN,be=bs+(30+r()*25)*MIN,out=st+(8*60+r()*80)*MIN,z=r()>.04;
+      [['in',st,z],['bs',bs,true],['be',be,true],['out',out,true]].forEach(([y,t,zz])=>{if(t<now)m.push({id:uid()+y+u,uid:u,nombre:emp.empleados[u].nombre,y,t:Math.round(t),z:zz,d:zz?Math.round(r()*60):1200+Math.round(r()*900)});});}}
+  return{emp,m};
+}
+function demoInit(){
+  if(!S.demo||!S.demo.m||!S.demo.m.length||sod(Math.max(...S.demo.m.map(p=>p.t)))<sod(Date.now())-3*DAY)S.demo=seedDemo();
+  me={uid:'yo',email:'',displayName:''};EMP=S.demo.emp;M=S.demo.m;S.emp={id:'DEMO',rol:'owner'};
+  if(S.cfg.nombre)EMP.empleados.yo={nombre:S.cfg.nombre};save();
+}
+
+/* ====== FIREBASE ====== */
+function logErr(e){try{if(db&&me)db.collection('errores').add({app:'fichar',v:VER,msg:String(e&&e.message||e).slice(0,300),stack:String(e&&e.stack||'').slice(0,800),uid:me.uid,ua:navigator.userAgent.slice(0,200),ts:Date.now()});}catch(x){}}
+window.addEventListener('error',ev=>logErr(ev.error||ev.message));
+async function fbInit(){
+  try{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();
+    db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+    auth.getRedirectResult().catch(()=>{});
+    auth.onAuthStateChanged(async u=>{me=u;booted=true;
+      if(!u){if(unsubE)unsubE();if(unsubM)unsubM();EMP=null;M=[];render();return;}
+      try{const sn=await db.collection('usuarios').doc(u.uid).get();const d=sn.exists?sn.data():{};
+        if(d.empresaId&&!S.emp.id)S.emp={id:d.empresaId,rol:d.rol||'emp'};if(d.nombre&&!S.cfg.nombre)S.cfg.nombre=d.nombre;save();
+        db.collection('usuarios').doc(u.uid).set({email:u.email||'',nombre:S.cfg.nombre||u.displayName||'',ult:Date.now()},{merge:true}).catch(()=>{});}catch(e){logErr(e);}
+      listen();render();});
+  }catch(e){console.warn('Firebase no disponible',e);booted=true;render();}
+}
+function login(){const p=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(p).catch(e=>{if(e&&/popup/.test(e.code||''))auth.signInWithRedirect(p);else toast('No se pudo entrar');});}
+function logout(){if(!confirm('¿Cerrar sesión?'))return;S.emp={id:null,rol:null};save();auth.signOut();}
+function listen(){if(unsubE)unsubE();if(unsubM)unsubM();unsubE=unsubM=null;if(!db||!me||!S.emp.id)return;
+  const ref=db.collection('empresas').doc(S.emp.id);
+  unsubE=ref.onSnapshot(sn=>{if(!sn.exists){S.emp={id:null,rol:null};save();EMP=null;render();return;}EMP=sn.data();
+    if(!(EMP.miembros||[]).includes(me.uid)&&!esAdmin()){S.emp={id:null,rol:null};save();EMP=null;toast('Ya no estás en esta empresa');}
+    render();},e=>logErr(e));
+  const desde=sod(Date.now())-62*DAY;
+  const q=esDueno()?ref.collection('marcas').where('t','>=',desde):ref.collection('marcas').where('uid','==',me.uid);
+  unsubM=q.onSnapshot(sn=>{M=sn.docs.map(d=>d.data()).filter(x=>x.t>=desde);render();},e=>logErr(e));}
+function genCode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+async function crearEmpresa(){
+  if(!FB_ON)return toast('En la demo ya tenés una empresa de ejemplo');
+  const nom=($('#c_emp').value||'').trim().slice(0,60);if(!nom)return toast('Escribí el nombre de la empresa');
+  const ref=db.collection('empresas').doc(),cod=genCode(),yo=S.cfg.nombre||me.displayName||'Dueño';
+  try{const b=db.batch();
+    b.set(ref,{nombre:nom,ownerUid:me.uid,ownerEmail:me.email||'',miembros:[me.uid],empleados:{[me.uid]:{nombre:yo}},codigoActual:cod,limiteEmpleados:LIM_INI,
+      demoHasta:firebase.firestore.Timestamp.fromMillis(Date.now()+DEMO_DIAS*DAY),horaEntrada:'09:00',tolerancia:10,creado:Date.now(),version:VER});
+    b.set(db.collection('invitaciones').doc(cod),{empresaId:ref.id,ownerUid:me.uid,creado:Date.now()});
+    await b.commit();
+    S.emp={id:ref.id,rol:'owner'};save();db.collection('usuarios').doc(me.uid).set({empresaId:ref.id,rol:'owner'},{merge:true}).catch(()=>{});
+    listen();go('cfg');toast('Empresa creada · '+DEMO_DIAS+' días de prueba');}
+  catch(e){toast('No se pudo crear la empresa');logErr(e);}}
+async function unirme(){
+  if(!FB_ON)return toast('En la demo ya estás dentro de una empresa');
+  const cod=($('#c_code').value||'').trim().toUpperCase();if(cod.length!==6)return toast('El código tiene 6 caracteres');
+  try{const inv=await db.collection('invitaciones').doc(cod).get();if(!inv.exists)return toast('Código inexistente');
+    const eid=inv.data().empresaId,F=firebase.firestore.FieldValue;
+    await db.collection('empresas').doc(eid).update({miembros:F.arrayUnion(me.uid),['empleados.'+me.uid]:{nombre:S.cfg.nombre||me.displayName||'Empleado'},joinCode:cod});
+    S.emp={id:eid,rol:'emp'};save();db.collection('usuarios').doc(me.uid).set({empresaId:eid,rol:'emp'},{merge:true}).catch(()=>{});
+    listen();go('fichar');toast('Te uniste a la empresa');}
+  catch(e){toast('No se pudo unir: la empresa llegó a su límite o el código cambió');logErr(e);}}
+function salir(){if(!confirm('¿Salir de la empresa? Tus marcas quedan guardadas en la empresa.'))return;
+  const F=firebase.firestore.FieldValue;db.collection('empresas').doc(S.emp.id).update({miembros:F.arrayRemove(me.uid),['empleados.'+me.uid]:F.delete()}).catch(logErr);
+  db.collection('usuarios').doc(me.uid).set({empresaId:null,rol:null},{merge:true}).catch(()=>{});S.emp={id:null,rol:null};save();listen();render();}
+function quitar(u){if(!confirm('¿Quitar a '+nombre(u)+'? Sus marcas quedan guardadas.'))return;
+  if(!FB_ON){delete EMP.empleados[u];S.demo.emp=EMP;save();render();return;}
+  const F=firebase.firestore.FieldValue;db.collection('empresas').doc(S.emp.id).update({miembros:F.arrayRemove(u),['empleados.'+u]:F.delete()}).catch(e=>{toast('No se pudo quitar');logErr(e);});}
+
+/* ====== ADMIN (5 toques en el logo + PIN) ====== */
+function logoTap(){const n=Date.now();taps=taps.filter(t=>n-t<3000);taps.push(n);
+  if(taps.length>=5){taps=[];sheet(`<h3>Acceso admin</h3><input id="f_pin" type="password" inputmode="numeric" placeholder="PIN" style="text-align:center"><button class="btn" onclick="adminOk()">Entrar</button>`);}}
+function adminOk(){if($('#f_pin').value!==ADMIN_PIN)return toast('PIN incorrecto');
+  const v=vence(),puede=!FB_ON||(esAdmin()&&S.emp.id);
+  sheet(`<h3>Admin</h3><div class="card"><div class="row"><span>Versión</span><b>${VER}</b></div><div class="row"><span>Modo</span><b>${FB_ON?(me?'nube':'sin sesión'):'demo local'}</b></div>
+  <div class="row"><span>Empresa</span><b>${esc(EMP&&EMP.nombre||'—')}</b></div><div class="row"><span>ID</span><b style="font-size:12px">${esc(S.emp.id||'—')}</b></div>
+  <div class="row"><span>Prueba</span><b>${v==null?'cliente activo':new Date(v).toLocaleDateString('es-AR')}</b></div><div class="row"><span>Límite</span><b>${EMP?EMP.limiteEmpleados||LIM_INI:'—'} personas</b></div><div class="row"><span>Marcas cargadas</span><b>${M.length}</b></div></div>
+  ${puede?`<button class="btn" onclick="adm({demoHasta:null},'Activada como cliente')">Activar como cliente (sin vencimiento)</button>
+  <button class="btn sec" onclick="adm({demoHasta:FB_ON?firebase.firestore.Timestamp.fromMillis(Date.now()+14*DAY):Date.now()+14*DAY},'Prueba extendida 14 días')">Extender prueba 14 días</button>
+  <label>Límite de personas del plan</label><div class="chips">${[5,10,20,50].map(n=>`<button class="chip" onclick="adm({limiteEmpleados:${n}},'Límite: ${n}')">${n}</button>`).join('')}</div>`:'<p class="mut">Las acciones de plan requieren entrar con la cuenta de administrador.</p>'}
+  ${FB_ON&&esAdmin()?`<label>Abrir otra empresa por ID</label><input id="f_eid"><button class="btn sec" onclick="admAbrir()">Abrir como dueño</button>`:''}
+  ${!FB_ON?'<button class="btn amb" onclick="S.demo=null;demoInit();closeSheet();render();toast(\'Demo reiniciada\')">Reiniciar datos de demo</button>':''}
+  <button class="btn red" onclick="borrarTodo()">Borrar datos locales de este teléfono</button><button class="btn sec" onclick="closeSheet()">Cerrar</button>`);}
+function adm(p,ok){closeSheet();patchEmp(p,ok);}
+function admAbrir(){const id=($('#f_eid').value||'').trim();if(!id)return;S.emp={id,rol:'owner'};save();closeSheet();listen();go('equipo');}
+function borrarTodo(){if(!confirm('Esto borra lo guardado en este teléfono. Los datos de la nube no se tocan. ¿Seguro?'))return;
+  try{localStorage.removeItem(KEY);}catch(e){}location.reload();}
+
+/* ====== PWA ====== */
+(function pwa(){
+  const ic='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0b1220"/><circle cx="256" cy="270" r="150" fill="none" stroke="#22c55e" stroke-width="36"/><path d="M256 180v95l60 40" fill="none" stroke="#e8edf7" stroke-width="34" stroke-linecap="round"/><rect x="216" y="70" width="80" height="40" rx="14" fill="#22c55e"/></svg>');
+  const m={name:'FichAR',short_name:'FichAR',start_url:location.href.split('#')[0],display:'standalone',background_color:'#0b1220',theme_color:'#0b1220',icons:[{src:ic,sizes:'any',type:'image/svg+xml',purpose:'any'}]};
+  if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('/sw-fichar.js').catch(()=>{});
+})();
+
+/* ====== ARRANQUE ====== */
+applyTema();
+if(FB_ON)fbInit();else{demoInit();booted=true;}
+render();
+setTimeout(()=>{const s=$('#splash');s.style.opacity='0';setTimeout(()=>s.remove(),500);},1300);
+setInterval(()=>{if(!$('#ov').innerHTML&&(tab==='fichar'||tab==='equipo'))render();},30000);
+</script>
+</body></html>
