@@ -22,6 +22,7 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.hostname.endsWith('googleapis.com') || u.hostname.endsWith('firebaseio.com')) return; // Firestore/Auth siempre en vivo
+  if (u.pathname.startsWith('/ayuda')) return; // la guía siempre en vivo, no pisa el shell
   if (r.mode === 'navigate') {
     e.respondWith(fetch(r).then(res => { const c = res.clone(); caches.open(CACHE_NAME).then(x => x.put('/index.html', c)); return res; }).catch(() => caches.match('/index.html')));
     return;
