@@ -1,14 +1,9 @@
     // ===== FichAR (temporal dentro de LegalAR) — INICIO · v1.0.1 · 2026-11-27 =====
-    // Pegar este bloque DENTRO de las reglas de LegalAR, justo antes de las dos últimas llaves "}" "}".
     // No reemplaza nada de LegalAR: usa solo colecciones fichar_* y funciones fch_*.
-    // Reemplazar TU_MAIL_ADMIN por el mail de Google del administrador.
 
     function fch_signedIn() { return request.auth != null; }
-    function fch_isAdmin() {
-      return fch_signedIn() && (
-        (request.auth.token.email == 'TU_MAIL_ADMIN' && request.auth.token.email_verified == true)
-        || exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
-    }
+    // Admin: usa la misma función esAdmin() de LegalAR.
+    function fch_isAdmin() { return esAdmin(); }
     function fch_emp(eid) { return get(/databases/$(database)/documents/fichar_empresas/$(eid)).data; }
     function fch_esMiembro(eid) { return fch_signedIn() && request.auth.uid in fch_emp(eid).miembros; }
     function fch_esDueno(eid) { return fch_signedIn() && fch_emp(eid).ownerUid == request.auth.uid; }
