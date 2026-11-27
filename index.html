@@ -356,7 +356,7 @@ function logout(){if(!confirm('¿Cerrar sesión?'))return;S.emp={id:null,rol:nul
 function listen(){if(unsubE)unsubE();if(unsubM)unsubM();unsubE=unsubM=null;if(!db||!me||!S.emp.id)return;
   const ref=db.collection(PREF+'empresas').doc(S.emp.id);
   unsubE=ref.onSnapshot(sn=>{if(!sn.exists){S.emp={id:null,rol:null};save();EMP=null;render();return;}EMP=sn.data();
-    if(!(EMP.miembros||[]).includes(me.uid)&&!esAdmin()){S.emp={id:null,rol:null};save();EMP=null;toast('Ya no estás en esta empresa');}
+    if(!(EMP.miembros||[]).includes(me.uid)&&S.emp.rol!=='owner'){S.emp={id:null,rol:null};save();EMP=null;toast('Ya no estás en esta empresa');}
     render();},e=>logErr(e));
   const desde=sod(Date.now())-62*DAY;
   const q=esDueno()?ref.collection('marcas').where('t','>=',desde):ref.collection('marcas').where('uid','==',me.uid);
@@ -394,14 +394,14 @@ function quitar(u){if(!confirm('¿Quitar a '+nombre(u)+'? Sus marcas quedan guar
 function logoTap(){const n=Date.now();taps=taps.filter(t=>n-t<3000);taps.push(n);
   if(taps.length>=5){taps=[];sheet(`<h3>Acceso admin</h3><input id="f_pin" type="password" inputmode="numeric" placeholder="PIN" style="text-align:center"><button class="btn" onclick="adminOk()">Entrar</button>`);}}
 function adminOk(){if($('#f_pin').value!==ADMIN_PIN)return toast('PIN incorrecto');
-  const v=vence(),puede=!FB_ON||(esAdmin()&&S.emp.id);
+  const v=vence(),puede=!FB_ON||!!(me&&S.emp.id); /* las reglas de Firestore validan que sea el admin */
   sheet(`<h3>Admin</h3><div class="card"><div class="row"><span>Versión</span><b>${VER}</b></div><div class="row"><span>Modo</span><b>${FB_ON?(me?'nube':'sin sesión'):'demo local'}</b></div>
   <div class="row"><span>Empresa</span><b>${esc(EMP&&EMP.nombre||'—')}</b></div><div class="row"><span>ID</span><b style="font-size:12px">${esc(S.emp.id||'—')}</b></div>
   <div class="row"><span>Prueba</span><b>${v==null?'cliente activo':new Date(v).toLocaleDateString('es-AR')}</b></div><div class="row"><span>Límite</span><b>${EMP?EMP.limiteEmpleados||LIM_INI:'—'} personas</b></div><div class="row"><span>Marcas cargadas</span><b>${M.length}</b></div></div>
   ${puede?`<button class="btn" onclick="adm({demoHasta:null},'Activada como cliente')">Activar como cliente (sin vencimiento)</button>
   <button class="btn sec" onclick="adm({demoHasta:FB_ON?firebase.firestore.Timestamp.fromMillis(Date.now()+14*DAY):Date.now()+14*DAY},'Prueba extendida 14 días')">Extender prueba 14 días</button>
   <label>Límite de personas del plan</label><div class="chips">${[5,10,20,50].map(n=>`<button class="chip" onclick="adm({limiteEmpleados:${n}},'Límite: ${n}')">${n}</button>`).join('')}</div>`:'<p class="mut">Las acciones de plan requieren entrar con la cuenta de administrador.</p>'}
-  ${FB_ON&&esAdmin()?`<label>Abrir otra empresa por ID</label><input id="f_eid"><button class="btn sec" onclick="admAbrir()">Abrir como dueño</button>`:''}
+  ${FB_ON&&me?`<label>Abrir otra empresa por ID</label><input id="f_eid"><button class="btn sec" onclick="admAbrir()">Abrir como dueño</button>`:''}
   ${!FB_ON?'<button class="btn amb" onclick="S.demo=null;demoInit();closeSheet();render();toast(\'Demo reiniciada\')">Reiniciar datos de demo</button>':''}
   <button class="btn red" onclick="borrarTodo()">Borrar datos locales de este teléfono</button><button class="btn sec" onclick="closeSheet()">Cerrar</button>`);}
 function adm(p,ok){closeSheet();patchEmp(p,ok);}
