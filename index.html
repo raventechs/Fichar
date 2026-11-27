@@ -88,10 +88,13 @@ nav button i{display:block;font-style:normal;font-size:21px}nav button.on{color:
 'use strict';
 window.confirm=function(){return true;}; /* prueba: el visor no muestra confirm() */
 /* ====== CONFIG ====== */
-const VER='1.0.0', KEY='fichar_v1', ADMIN_PIN='2580', ADMIN_EMAIL='REEMPLAZAR', WA='5491136547592';
+const VER='1.0.1', KEY='fichar_v1', ADMIN_PIN='2580', ADMIN_EMAIL='REEMPLAZAR', WA='5491136547592';
 const DAY=864e5, MIN=6e4, HR=36e5, DEMO_DIAS=14, LIM_INI=5;
 const PRECIO={inicial:90000,porEmpleado:5000,minimo:5};
-const FB={apiKey:'REEMPLAZAR',authDomain:'REEMPLAZAR.firebaseapp.com',projectId:'REEMPLAZAR',appId:'REEMPLAZAR'};
+/* TEMPORAL: corre dentro del proyecto Firebase de LegalAR hasta tener cuota para un proyecto propio.
+   Para migrar: cambiar FB por la config del proyecto fichar y PREF a ''. */
+const FB={apiKey:'AIzaSyA8OTufri4hI_wjh5KefownuJuZ9QydMMk',authDomain:'legalar.firebaseapp.com',projectId:'legalar',storageBucket:'legalar.firebasestorage.app',messagingSenderId:'340858674664',appId:'1:340858674664:web:39a0fc7e823587440c585d'};
+const PREF='fichar_';
 const FB_ON=FB.apiKey!=='REEMPLAZAR' && typeof firebase!=='undefined';
 const DIAS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 const LBL={in:'Entrada',bs:'Inicio de break',be:'Fin de break',out:'Salida'};
@@ -185,7 +188,7 @@ async function fichar(y){
 function guardar(y,z,d){
   closeSheet();const rec={id:uid(),uid:me.uid,nombre:miNombre(),y,t:Date.now(),z,d};
   if(!FB_ON){M.push(rec);S.demo.m=M;save();}
-  else{M.push(rec);db.collection('empresas').doc(S.emp.id).collection('marcas').doc(rec.id).set(rec).catch(e=>{M=M.filter(x=>x.id!==rec.id);render();toast(bloqueada()?'Prueba vencida':'No se pudo registrar. Reintentá.');logErr(e);});}
+  else{M.push(rec);db.collection(PREF+'empresas').doc(S.emp.id).collection('marcas').doc(rec.id).set(rec).catch(e=>{M=M.filter(x=>x.id!==rec.id);render();toast(bloqueada()?'Prueba vencida':'No se pudo registrar. Reintentá.');logErr(e);});}
   render();toast(ICO[y]+' '+LBL[y]+' '+hhmm(rec.t)+(z===true?' · en el local':z===false?' · fuera de zona':''));}
 const miNombre=()=>S.cfg.nombre||(me&&me.displayName)||nombre(me&&me.uid);
 
@@ -257,7 +260,7 @@ function verDia(u,d){const J=jornada(u,d);
   <p class="mut">Anulá una marca solo si fue un error.</p><button class="btn sec" onclick="closeSheet()">Cerrar</button>`);}
 function anular(id){if(!confirm('¿Anular esta marca?'))return;
   if(!FB_ON){M=M.filter(x=>x.id!==id);S.demo.m=M;save();}
-  else{M=M.filter(x=>x.id!==id);db.collection('empresas').doc(S.emp.id).collection('marcas').doc(id).delete().catch(e=>{toast('No se pudo anular');logErr(e);});}
+  else{M=M.filter(x=>x.id!==id);db.collection(PREF+'empresas').doc(S.emp.id).collection('marcas').doc(id).delete().catch(e=>{toast('No se pudo anular');logErr(e);});}
   closeSheet();render();toast('Marca anulada');}
 
 function vCfg(){
@@ -295,11 +298,11 @@ function render(){
 
 /* ====== AJUSTES ====== */
 function saveNom(){const n=$('#c_nom').value.trim().slice(0,40);if(!n)return toast('Escribí tu nombre');S.cfg.nombre=n;save();
-  if(S.emp.id&&EMP){EMP.empleados=EMP.empleados||{};EMP.empleados[me.uid]={nombre:n};if(!FB_ON){S.demo.emp=EMP;save();}else db.collection('empresas').doc(S.emp.id).update({['empleados.'+me.uid]:{nombre:n}}).catch(logErr);}
-  if(FB_ON)db.collection('usuarios').doc(me.uid).set({nombre:n,ult:Date.now()},{merge:true}).catch(()=>{});
+  if(S.emp.id&&EMP){EMP.empleados=EMP.empleados||{};EMP.empleados[me.uid]={nombre:n};if(!FB_ON){S.demo.emp=EMP;save();}else db.collection(PREF+'empresas').doc(S.emp.id).update({['empleados.'+me.uid]:{nombre:n}}).catch(logErr);}
+  if(FB_ON)db.collection(PREF+'usuarios').doc(me.uid).set({nombre:n,ult:Date.now()},{merge:true}).catch(()=>{});
   toast('Guardado');render();}
 function patchEmp(p,ok){Object.assign(EMP,p);if(!FB_ON){S.demo.emp=EMP;save();render();toast(ok);return;}
-  db.collection('empresas').doc(S.emp.id).update(p).then(()=>toast(ok)).catch(e=>{toast('No se pudo guardar');logErr(e);});render();}
+  db.collection(PREF+'empresas').doc(S.emp.id).update(p).then(()=>toast(ok)).catch(e=>{toast('No se pudo guardar');logErr(e);});render();}
 async function fijarLugar(){toast('Buscando tu ubicación…');const p=await geo(15000);
   if(!p){if(!FB_ON)return patchEmp({lugar:{lat:-34.6037,lng:-58.3816,radio:(EMP.lugar&&EMP.lugar.radio)||100}},'Local fijado (demo)');return toast('No se pudo obtener la ubicación. Activá el GPS.');}
   patchEmp({lugar:{lat:p.lat,lng:p.lng,radio:(EMP.lugar&&EMP.lugar.radio)||100}},'Local guardado');}
@@ -334,7 +337,7 @@ function demoInit(){
 }
 
 /* ====== FIREBASE ====== */
-function logErr(e){try{if(db&&me)db.collection('errores').add({app:'fichar',v:VER,msg:String(e&&e.message||e).slice(0,300),stack:String(e&&e.stack||'').slice(0,800),uid:me.uid,ua:navigator.userAgent.slice(0,200),ts:Date.now()});}catch(x){}}
+function logErr(e){try{if(db&&me)db.collection(PREF+'errores').add({app:'fichar',v:VER,msg:String(e&&e.message||e).slice(0,300),stack:String(e&&e.stack||'').slice(0,800),uid:me.uid,ua:navigator.userAgent.slice(0,200),ts:Date.now()});}catch(x){}}
 window.addEventListener('error',ev=>logErr(ev.error||ev.message));
 async function fbInit(){
   try{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore();
@@ -342,16 +345,16 @@ async function fbInit(){
     auth.getRedirectResult().catch(()=>{});
     auth.onAuthStateChanged(async u=>{me=u;booted=true;
       if(!u){if(unsubE)unsubE();if(unsubM)unsubM();EMP=null;M=[];render();return;}
-      try{const sn=await db.collection('usuarios').doc(u.uid).get();const d=sn.exists?sn.data():{};
+      try{const sn=await db.collection(PREF+'usuarios').doc(u.uid).get();const d=sn.exists?sn.data():{};
         if(d.empresaId&&!S.emp.id)S.emp={id:d.empresaId,rol:d.rol||'emp'};if(d.nombre&&!S.cfg.nombre)S.cfg.nombre=d.nombre;save();
-        db.collection('usuarios').doc(u.uid).set({email:u.email||'',nombre:S.cfg.nombre||u.displayName||'',ult:Date.now()},{merge:true}).catch(()=>{});}catch(e){logErr(e);}
+        db.collection(PREF+'usuarios').doc(u.uid).set({email:u.email||'',nombre:S.cfg.nombre||u.displayName||'',ult:Date.now()},{merge:true}).catch(()=>{});}catch(e){logErr(e);}
       listen();render();});
   }catch(e){console.warn('Firebase no disponible',e);booted=true;render();}
 }
 function login(){const p=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(p).catch(e=>{if(e&&/popup/.test(e.code||''))auth.signInWithRedirect(p);else toast('No se pudo entrar');});}
 function logout(){if(!confirm('¿Cerrar sesión?'))return;S.emp={id:null,rol:null};save();auth.signOut();}
 function listen(){if(unsubE)unsubE();if(unsubM)unsubM();unsubE=unsubM=null;if(!db||!me||!S.emp.id)return;
-  const ref=db.collection('empresas').doc(S.emp.id);
+  const ref=db.collection(PREF+'empresas').doc(S.emp.id);
   unsubE=ref.onSnapshot(sn=>{if(!sn.exists){S.emp={id:null,rol:null};save();EMP=null;render();return;}EMP=sn.data();
     if(!(EMP.miembros||[]).includes(me.uid)&&!esAdmin()){S.emp={id:null,rol:null};save();EMP=null;toast('Ya no estás en esta empresa');}
     render();},e=>logErr(e));
@@ -362,30 +365,30 @@ function genCode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i
 async function crearEmpresa(){
   if(!FB_ON)return toast('En la demo ya tenés una empresa de ejemplo');
   const nom=($('#c_emp').value||'').trim().slice(0,60);if(!nom)return toast('Escribí el nombre de la empresa');
-  const ref=db.collection('empresas').doc(),cod=genCode(),yo=S.cfg.nombre||me.displayName||'Dueño';
+  const ref=db.collection(PREF+'empresas').doc(),cod=genCode(),yo=S.cfg.nombre||me.displayName||'Dueño';
   try{const b=db.batch();
     b.set(ref,{nombre:nom,ownerUid:me.uid,ownerEmail:me.email||'',miembros:[me.uid],empleados:{[me.uid]:{nombre:yo}},codigoActual:cod,limiteEmpleados:LIM_INI,
       demoHasta:firebase.firestore.Timestamp.fromMillis(Date.now()+DEMO_DIAS*DAY),horaEntrada:'09:00',tolerancia:10,creado:Date.now(),version:VER});
-    b.set(db.collection('invitaciones').doc(cod),{empresaId:ref.id,ownerUid:me.uid,creado:Date.now()});
+    b.set(db.collection(PREF+'invitaciones').doc(cod),{empresaId:ref.id,ownerUid:me.uid,creado:Date.now()});
     await b.commit();
-    S.emp={id:ref.id,rol:'owner'};save();db.collection('usuarios').doc(me.uid).set({empresaId:ref.id,rol:'owner'},{merge:true}).catch(()=>{});
+    S.emp={id:ref.id,rol:'owner'};save();db.collection(PREF+'usuarios').doc(me.uid).set({empresaId:ref.id,rol:'owner'},{merge:true}).catch(()=>{});
     listen();go('cfg');toast('Empresa creada · '+DEMO_DIAS+' días de prueba');}
   catch(e){toast('No se pudo crear la empresa');logErr(e);}}
 async function unirme(){
   if(!FB_ON)return toast('En la demo ya estás dentro de una empresa');
   const cod=($('#c_code').value||'').trim().toUpperCase();if(cod.length!==6)return toast('El código tiene 6 caracteres');
-  try{const inv=await db.collection('invitaciones').doc(cod).get();if(!inv.exists)return toast('Código inexistente');
+  try{const inv=await db.collection(PREF+'invitaciones').doc(cod).get();if(!inv.exists)return toast('Código inexistente');
     const eid=inv.data().empresaId,F=firebase.firestore.FieldValue;
-    await db.collection('empresas').doc(eid).update({miembros:F.arrayUnion(me.uid),['empleados.'+me.uid]:{nombre:S.cfg.nombre||me.displayName||'Empleado'},joinCode:cod});
-    S.emp={id:eid,rol:'emp'};save();db.collection('usuarios').doc(me.uid).set({empresaId:eid,rol:'emp'},{merge:true}).catch(()=>{});
+    await db.collection(PREF+'empresas').doc(eid).update({miembros:F.arrayUnion(me.uid),['empleados.'+me.uid]:{nombre:S.cfg.nombre||me.displayName||'Empleado'},joinCode:cod});
+    S.emp={id:eid,rol:'emp'};save();db.collection(PREF+'usuarios').doc(me.uid).set({empresaId:eid,rol:'emp'},{merge:true}).catch(()=>{});
     listen();go('fichar');toast('Te uniste a la empresa');}
   catch(e){toast('No se pudo unir: la empresa llegó a su límite o el código cambió');logErr(e);}}
 function salir(){if(!confirm('¿Salir de la empresa? Tus marcas quedan guardadas en la empresa.'))return;
-  const F=firebase.firestore.FieldValue;db.collection('empresas').doc(S.emp.id).update({miembros:F.arrayRemove(me.uid),['empleados.'+me.uid]:F.delete()}).catch(logErr);
-  db.collection('usuarios').doc(me.uid).set({empresaId:null,rol:null},{merge:true}).catch(()=>{});S.emp={id:null,rol:null};save();listen();render();}
+  const F=firebase.firestore.FieldValue;db.collection(PREF+'empresas').doc(S.emp.id).update({miembros:F.arrayRemove(me.uid),['empleados.'+me.uid]:F.delete()}).catch(logErr);
+  db.collection(PREF+'usuarios').doc(me.uid).set({empresaId:null,rol:null},{merge:true}).catch(()=>{});S.emp={id:null,rol:null};save();listen();render();}
 function quitar(u){if(!confirm('¿Quitar a '+nombre(u)+'? Sus marcas quedan guardadas.'))return;
   if(!FB_ON){delete EMP.empleados[u];S.demo.emp=EMP;save();render();return;}
-  const F=firebase.firestore.FieldValue;db.collection('empresas').doc(S.emp.id).update({miembros:F.arrayRemove(u),['empleados.'+u]:F.delete()}).catch(e=>{toast('No se pudo quitar');logErr(e);});}
+  const F=firebase.firestore.FieldValue;db.collection(PREF+'empresas').doc(S.emp.id).update({miembros:F.arrayRemove(u),['empleados.'+u]:F.delete()}).catch(e=>{toast('No se pudo quitar');logErr(e);});}
 
 /* ====== ADMIN (5 toques en el logo + PIN) ====== */
 function logoTap(){const n=Date.now();taps=taps.filter(t=>n-t<3000);taps.push(n);

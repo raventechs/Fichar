@@ -1,0 +1,97 @@
+    // ===== FichAR (temporal dentro de LegalAR) — INICIO · v1.0.1 · 2026-11-27 =====
+    // Pegar este bloque DENTRO de las reglas de LegalAR, justo antes de las dos últimas llaves "}" "}".
+    // No reemplaza nada de LegalAR: usa solo colecciones fichar_* y funciones fch_*.
+    // Reemplazar TU_MAIL_ADMIN por el mail de Google del administrador.
+
+    function fch_signedIn() { return request.auth != null; }
+    function fch_isAdmin() {
+      return fch_signedIn() && (
+        (request.auth.token.email == 'TU_MAIL_ADMIN' && request.auth.token.email_verified == true)
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+    function fch_emp(eid) { return get(/databases/$(database)/documents/fichar_empresas/$(eid)).data; }
+    function fch_esMiembro(eid) { return fch_signedIn() && request.auth.uid in fch_emp(eid).miembros; }
+    function fch_esDueno(eid) { return fch_signedIn() && fch_emp(eid).ownerUid == request.auth.uid; }
+    // Prueba vigente o cliente (demoHasta null). Con la prueba vencida no se marca, pero los datos se conservan.
+    function fch_activo(eid) { return fch_emp(eid).get('demoHasta', null) == null || fch_emp(eid).get('demoHasta', null) > request.time; }
+
+
+    match /fichar_usuarios/{uid} {
+      allow read: if fch_signedIn() && (request.auth.uid == uid || fch_isAdmin());
+      allow create, update: if fch_signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'nombre', 'ult', 'empresaId', 'rol']);
+    }
+
+    // Códigos de invitación: se lee uno solo si se conoce el código (no se puede listar).
+    match /fichar_invitaciones/{cod} {
+      allow get: if fch_signedIn();
+      allow create: if fch_signedIn()
+        && request.resource.data.keys().hasOnly(['empresaId', 'ownerUid', 'creado'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/fichar_empresas/$(request.resource.data.empresaId)).data.ownerUid == request.auth.uid;
+      allow delete: if fch_signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /fichar_empresas/{eid} {
+      allow read: if fch_isAdmin() || (fch_signedIn() && request.auth.uid in resource.data.miembros);
+
+      allow create: if fch_signedIn()
+        && request.resource.data.keys().hasOnly(['nombre', 'ownerUid', 'ownerEmail', 'miembros', 'empleados', 'codigoActual', 'limiteEmpleados', 'demoHasta', 'horaEntrada', 'tolerancia', 'creado', 'version'])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.miembros == [request.auth.uid]
+        && request.resource.data.limiteEmpleados == 5
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() > 0 && request.resource.data.nombre.size() <= 60
+        && request.resource.data.demoHasta is timestamp
+        && request.resource.data.demoHasta <= request.time + duration.value(15, 'd');
+
+      allow update: if fch_signedIn() && (
+        fch_isAdmin()
+        // Dueño: datos de la empresa, lugar, horario y quitar personas (nunca agregar ni tocar plan)
+        || (resource.data.ownerUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre', 'codigoActual', 'miembros', 'empleados', 'lugar', 'horaEntrada', 'tolerancia'])
+            && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 60
+            && request.auth.uid in request.resource.data.miembros
+            && request.resource.data.miembros.toSet().difference(resource.data.miembros.toSet()).size() == 0)
+        // Empleado: cambia su nombre
+        || (request.auth.uid in resource.data.miembros
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['empleados'])
+            && request.resource.data.empleados.diff(resource.data.empleados).affectedKeys().hasOnly([request.auth.uid]))
+        // Empleado que sale de la empresa
+        || (request.auth.uid in resource.data.miembros && request.auth.uid != resource.data.ownerUid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['miembros', 'empleados'])
+            && request.resource.data.miembros == resource.data.miembros.removeAll([request.auth.uid]))
+        // Persona que se une con un código válido y hay lugar en el plan
+        || (!(request.auth.uid in resource.data.miembros)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['miembros', 'empleados', 'joinCode'])
+            && request.resource.data.miembros == resource.data.miembros.concat([request.auth.uid])
+            && request.resource.data.miembros.size() <= resource.data.get('limiteEmpleados', 5)
+            && request.resource.data.empleados.diff(resource.data.empleados).affectedKeys().hasOnly([request.auth.uid])
+            && exists(/databases/$(database)/documents/fichar_invitaciones/$(request.resource.data.joinCode))
+            && get(/databases/$(database)/documents/fichar_invitaciones/$(request.resource.data.joinCode)).data.empresaId == eid)
+      );
+
+      match /marcas/{mid} {
+        // Dueño y admin ven todo; cada empleado solo lo suyo.
+        allow read: if fch_isAdmin() || fch_esDueno(eid) || (fch_esMiembro(eid) && resource.data.uid == request.auth.uid);
+        allow create: if fch_esMiembro(eid) && fch_activo(eid)
+          && request.resource.data.keys().hasOnly(['id', 'uid', 'nombre', 'y', 't', 'z', 'd'])
+          && request.resource.data.id == mid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.y in ['in', 'bs', 'be', 'out']
+          && request.resource.data.t is number
+          && request.resource.data.t > request.time.toMillis() - 120000
+          && request.resource.data.t < request.time.toMillis() + 120000
+          && (request.resource.data.z == null || request.resource.data.z is bool)
+          && (request.resource.data.d == null || request.resource.data.d is number)
+          && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 40;
+        // Las marcas no se editan; solo el dueño puede anular una por error.
+        allow update: if false;
+        allow delete: if fch_isAdmin() || fch_esDueno(eid);
+      }
+    }
+
+    match /fichar_errores/{id} {
+      allow create: if fch_signedIn() && request.resource.data.keys().hasOnly(['app', 'v', 'msg', 'stack', 'uid', 'ua', 'ts']);
+      allow read: if fch_isAdmin();
+    }
+    // ===== FichAR — FIN =====
