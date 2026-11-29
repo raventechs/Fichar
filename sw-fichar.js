@@ -1,6 +1,6 @@
 // sw-fichar.js — Service Worker FichAR v1.2.0
 // cache-first para el shell, red primero para el resto, offline completo
-const CACHE_NAME = 'fichar-v1.2.0';
+const CACHE_NAME = 'fichar-v1.2.1';
 const SHELL = [
   '/',
   '/index.html',
