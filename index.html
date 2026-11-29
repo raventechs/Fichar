@@ -69,6 +69,8 @@ nav button i{display:block;font-style:normal;font-size:21px}nav button.on{color:
 .priv{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--mut);margin:-2px 2px 14px}
 .code{font-size:34px;font-weight:800;letter-spacing:6px;text-align:center}
 .banner{background:var(--card2);border:1px dashed var(--bd);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--mut);margin-bottom:12px}
+/* muestrario: el marco ya dice el rol, se esconde el encabezado para ganar espacio */
+.muestra header{display:none}.muestra main{padding-top:12px}
 </style>
 
 <div id="splash"><div class="w">Fich<span>AR</span></div><div class="road"></div></div>
@@ -86,15 +88,24 @@ nav button i{display:block;font-style:normal;font-size:21px}nav button.on{color:
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script>
 'use strict';
-window.confirm=function(){return true;}; /* prueba: el visor no muestra confirm() */
+/* El visor de artifacts no muestra confirm(): solo ahí se acepta solo. En la web real pregunta siempre. */
+if(!/raventechsapp\.com$|github\.io$|^localhost$|^127\./.test(location.hostname))window.confirm=function(){return true;};
 /* ====== CONFIG ====== */
-const VER='1.1.0', KEY='fichar_v1', ADMIN_PIN='2580', ADMIN_EMAIL='REEMPLAZAR', WA='5491136547592';
+const VER='1.2.0', ADMIN_PIN='2580', ADMIN_EMAIL='REEMPLAZAR', WA='5491136547592';
 const DAY=864e5, MIN=6e4, HR=36e5, DEMO_DIAS=14, LIM_INI=5;
 /* TEMPORAL: corre dentro del proyecto Firebase de LegalAR hasta tener cuota para un proyecto propio.
    Para migrar: cambiar FB por la config del proyecto fichar y PREF a ''. */
 const FB={apiKey:'AIzaSyA8OTufri4hI_wjh5KefownuJuZ9QydMMk',authDomain:'legalar.firebaseapp.com',projectId:'legalar',storageBucket:'legalar.firebasestorage.app',messagingSenderId:'340858674664',appId:'1:340858674664:web:39a0fc7e823587440c585d'};
 const PREF='fichar_';
-const FB_ON=FB.apiKey!=='REEMPLAZAR' && typeof firebase!=='undefined';
+/* ====== MUESTRARIO (pantalla doble) ======
+   muestrario.html abre esta app dos veces en iframes: ?muestra=1&vista=owner|emp.
+   En modo muestra NUNCA se usa Firebase: datos de demo compartidos en localStorage (MKEY)
+   y cada vista se actualiza en vivo (evento storage + BroadcastChannel). */
+const QS=new URLSearchParams(location.search);
+const MUESTRA=QS.get('muestra')==='1', VISTA=MUESTRA&&QS.get('vista')==='emp'?'emp':'owner';
+const MKEY='fichar_muestra_datos', MEMP='e1'; /* empleado que se usa en la vista Empleado */
+const KEY=MUESTRA?'fichar_muestra_'+VISTA:'fichar_v1';
+const FB_ON=!MUESTRA && FB.apiKey!=='REEMPLAZAR' && typeof firebase!=='undefined';
 const DIAS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 const LBL={in:'Entrada',bs:'Inicio de break',be:'Fin de break',out:'Salida'};
 const ICO={in:'🟢',bs:'☕',be:'↩️',out:'🔴'};
@@ -102,7 +113,8 @@ const ICO={in:'🟢',bs:'☕',be:'↩️',out:'🔴'};
 /* ====== ESTADO ====== */
 let S={cfg:{nombre:'',tema:'dark'},emp:{id:null,rol:null},consent:false,demo:null};
 try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x){S=Object.assign(S,x);S.cfg=Object.assign({nombre:'',tema:'dark'},x.cfg||{});S.emp=x.emp||{id:null,rol:null};}}catch(e){}
-let tab='fichar',per='sem',eper='sem',efil='all',taps=[],auth=null,db=null,me=null,EMP=null,M=[],unsubE=null,unsubM=null,busy=false,booted=false;
+if(MUESTRA){document.documentElement.classList.add('muestra');S.demo=null;try{S.demo=JSON.parse(localStorage.getItem(MKEY)||'null');}catch(e){}if(QS.get('tema'))S.cfg.tema=QS.get('tema')==='light'?'light':'dark';}
+let tab=MUESTRA&&VISTA==='owner'?'equipo':'fichar',per='sem',eper=MUESTRA?'hoy':'sem',efil='all',taps=[],auth=null,db=null,me=null,EMP=null,M=[],unsubE=null,unsubM=null,busy=false,booted=false;
 
 /* ====== UTIL ====== */
 const $=s=>document.querySelector(s);
@@ -117,13 +129,14 @@ const ms=v=>v&&v.toMillis?v.toMillis():(v==null?null:+v);
 const nombre=u=>(EMP&&EMP.empleados&&EMP.empleados[u]&&EMP.empleados[u].nombre)||'Empleado';
 const corto=u=>nombre(u).split(' ')[0];
 const esDueno=()=>S.emp.rol==='owner';
-const soloFichar=()=>FB_ON&&!!S.emp.id&&S.emp.rol==='emp';
+const soloFichar=()=>(FB_ON||MUESTRA)&&!!S.emp.id&&S.emp.rol==='emp';
 const esAdmin=()=>!!(me&&me.email&&ADMIN_EMAIL!=='REEMPLAZAR'&&me.email===ADMIN_EMAIL);
 function rango(p){const n=Date.now(),s=sod(n);if(p==='hoy')return[s,s+DAY];
   if(p==='sem'){const k=(new Date(s).getDay()+6)%7;const a=new Date(s);a.setDate(a.getDate()-k);const b=new Date(a);b.setDate(b.getDate()+7);return[+a,+b];}
   const d=new Date(s);d.setDate(1);const e=new Date(d);e.setMonth(e.getMonth()+1);return[+d,+e];}
 function dias(a,b){const o=[];const d=new Date(a);while(+d<b){o.push(+d);d.setDate(d.getDate()+1);}return o;}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('No se pudo guardar en el teléfono');}}
+function save(){try{if(MUESTRA){const d=S.demo,o=Object.assign({},S,{demo:null});localStorage.setItem(KEY,JSON.stringify(o));if(d){const j=JSON.stringify(d);if(localStorage.getItem(MKEY)!==j){localStorage.setItem(MKEY,j);mAviso('sync');}}}
+  else localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('No se pudo guardar en el teléfono');}}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600);}
 
 /* ====== CÁLCULOS ====== */
@@ -176,7 +189,7 @@ function consentSheet(y){
 async function fichar(y){
   if(busy)return;if(bloqueada())return verBloqueo();if(!S.consent)return consentSheet(y);
   busy=true;sheet('<h3>📍 Confirmando que estás en el local…</h3><p class="mut">Tarda unos segundos.</p>');
-  const L=EMP&&EMP.lugar;let p=L?await geo(FB_ON?12000:2500):null;busy=false;
+  const L=EMP&&EMP.lugar;let p=L&&!MUESTRA?await geo(FB_ON?12000:2500):null;if(MUESTRA)await new Promise(r=>setTimeout(r,700));busy=false;
   if(!L)return guardar(y,null,null);
   if(!p&&!FB_ON)return guardar(y,true,0); /* demo sin GPS: se simula dentro del local */
   if(!p){sheet(`<h3 class="warn">No pudimos confirmar tu ubicación</h3><p class="mut">Revisá que el GPS esté activo y que FichAR tenga permiso de ubicación en los ajustes del teléfono. También podés marcar igual: tu encargado lo verá como "sin ubicación".</p>
@@ -189,7 +202,8 @@ function guardar(y,z,d){
   closeSheet();const rec={id:uid(),uid:me.uid,nombre:miNombre(),y,t:Date.now(),z,d};
   if(!FB_ON){M.push(rec);S.demo.m=M;save();}
   else{M.push(rec);db.collection(PREF+'empresas').doc(S.emp.id).collection('marcas').doc(rec.id).set(rec).catch(e=>{M=M.filter(x=>x.id!==rec.id);render();toast(bloqueada()?'Prueba vencida':'No se pudo registrar. Reintentá.');logErr(e);});}
-  render();toast(ICO[y]+' '+LBL[y]+' '+hhmm(rec.t)+(z===true?' · en el local':z===false?' · fuera de zona':''));}
+  render();toast(ICO[y]+' '+LBL[y]+' '+hhmm(rec.t)+(z===true?' · en el local':z===false?' · fuera de zona':''));
+  mAviso('marca',miNombre().split(' ')[0]+': '+LBL[y].toLowerCase()+' '+hhmm(rec.t));}
 const miNombre=()=>S.cfg.nombre||(me&&me.displayName)||nombre(me&&me.uid);
 
 /* ====== VISTAS ====== */
@@ -206,7 +220,7 @@ function vFichar(){
   else btns=`<button class="btn xl amb" onclick="fichar('be')">Terminar break</button>`;
   const dp=diasPrueba();
   const [sa,sb]=rango('sem'),[ma,mb]=rango('mes');
-  return (!FB_ON?`<div class="banner">Modo demo: datos de ejemplo de "${esc(EMP.nombre)}". Probá marcar y mirá la pestaña Equipo.</div>`:'')+
+  return (MUESTRA?`<div class="banner">Demostración en vivo: marcá acá y mirá cómo aparece al instante en el panel del dueño.</div>`:!FB_ON?`<div class="banner">Modo demo: datos de ejemplo de "${esc(EMP.nombre)}". Probá marcar y mirá la pestaña Equipo.</div>`:'')+
   (bloqueada()?`<div class="card tap" onclick="verBloqueo()"><b class="neg">${esDueno()?'Prueba vencida':'Acceso pausado'}</b><div class="mut">${esDueno()?'Tus datos están guardados. Tocá para activar.':'Tus marcas están guardadas. Avisale a tu encargado.'}</div></div>`:(dp!=null&&dp<=3&&esDueno()?`<div class="card tap" onclick="verBloqueo()"><b class="warn">Te quedan ${dp} días de prueba</b><div class="mut">Tocá para activar tu plan.</div></div>`:''))+
   `<div class="card"><div class="mut">${esc(EMP.nombre||'')} · ${new Date(now).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})}</div>
   <div class="clock" style="margin:8px 0 10px">${hhmm(now)}</div><div><span class="dot ${J.mode}"></span><b>${st}</b></div></div>
@@ -215,7 +229,7 @@ function vFichar(){
   <div class="card"><b>Tu tarjeta de hoy</b>${J.ps.length?J.ps.map(p=>`<div class="row"><span>${ICO[p.y]} ${LBL[p.y]}</span><span><b>${hhmm(p.t)}</b> ${zTag(p)}</span></div>`).join(''):'<p class="mut">Sin marcas todavía. Tocá el botón verde al llegar.</p>'}
   ${soloFichar()?`<div class="grid3" style="grid-template-columns:1fr"><div><span class="mut">Trabajado hoy</span><b>${horasStr(J.w)}</b></div></div></div>${vPieEmp()}`:`<div class="grid3"><div><span class="mut">Hoy</span><b>${horasStr(J.w)}</b></div><div><span class="mut">Semana</span><b>${horasStr(totalU(me.uid,sa,sb))}</b></div><div><span class="mut">Mes</span><b>${horasStr(totalU(me.uid,ma,mb))}</b></div></div></div>`}`;}
 function vPieEmp(){return `<div class="card"><b>Mi nombre</b><input id="c_nom" maxlength="40" value="${esc(S.cfg.nombre||(me&&me.displayName)||'')}"><button class="btn sec" onclick="saveNom()">Guardar</button></div>
-  <div class="grid2"><button class="btn sm sec" style="padding:14px" onclick="salir()">Salir de la empresa</button><button class="btn sm sec" style="padding:14px" onclick="logout()">Cerrar sesión</button></div>
+  ${MUESTRA?'':`<div class="grid2"><button class="btn sm sec" style="padding:14px" onclick="salir()">Salir de la empresa</button><button class="btn sm sec" style="padding:14px" onclick="logout()">Cerrar sesión</button></div>`}
   <p class="mut" style="text-align:center"><a href="ayuda/" target="_blank" style="color:inherit">¿Cómo se usa?</a> · FichAR v${VER}</p>`;}
 function zTag(p){return p.z===true?'<span class="tag ok">✓ local</span>':p.z===false?'<span class="tag no">fuera</span>':(EMP&&EMP.lugar?'<span class="tag">sin ubic.</span>':'');}
 
@@ -296,7 +310,7 @@ function render(){
   const tabs=soloFichar()?[]:[['fichar','⏱️','Fichar'],['horas','📊','Mis horas']].concat(own?[['equipo','👥','Equipo']]:[]).concat([['cfg','⚙️','Ajustes']]);
   if(soloFichar()||(tab==='equipo'&&!own))tab='fichar';
   $('#nav').style.display=tabs.length?'':'none';$('#nav').innerHTML=tabs.map(([k,i,l])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')"><i>${i}</i>${l}</button>`).join('');
-  $('#rolBadge').textContent=!FB_ON?'Demo':own?'Dueño':(S.emp.rol==='emp'?'Empleado':'');$('#rolBadge').style.display=$('#rolBadge').textContent?'':'none';
+  $('#rolBadge').textContent=MUESTRA?(own?'Dueño':'Empleado'):!FB_ON?'Demo':own?'Dueño':(S.emp.rol==='emp'?'Empleado':'');$('#rolBadge').style.display=$('#rolBadge').textContent?'':'none';
   $('#view').innerHTML=({fichar:vFichar,horas:vHoras,equipo:vEquipo,cfg:vCfg}[tab])();
 }
 
@@ -335,9 +349,22 @@ function seedDemo(){
   return{emp,m};
 }
 function demoInit(){
-  if(!S.demo||!S.demo.m||!S.demo.m.length||sod(Math.max(...S.demo.m.map(p=>p.t)))<sod(Date.now())-3*DAY)S.demo=seedDemo();
-  me={uid:'yo',email:'',displayName:''};EMP=S.demo.emp;M=S.demo.m;S.emp={id:'DEMO',rol:'owner'};
-  if(S.cfg.nombre)EMP.empleados.yo={nombre:S.cfg.nombre};save();
+  if(!S.demo||!S.demo.m||!S.demo.m.length||sod(Math.max(...S.demo.m.map(p=>p.t)))<sod(Date.now())-3*DAY){S.demo=seedDemo();
+    if(MUESTRA){const t=sod(Date.now());S.demo.m=S.demo.m.filter(p=>!(p.uid===MEMP&&p.t>=t));}} /* el empleado de la muestra arranca el día sin marcar */
+  if(MUESTRA&&VISTA==='emp'){me={uid:MEMP,email:'',displayName:S.demo.emp.empleados[MEMP].nombre};S.emp={id:'DEMO',rol:'emp'};}
+  else{me={uid:'yo',email:'',displayName:''};S.emp={id:'DEMO',rol:'owner'};}
+  EMP=S.demo.emp;M=S.demo.m;
+  if(S.cfg.nombre&&EMP.empleados[me.uid])EMP.empleados[me.uid]={nombre:S.cfg.nombre};save();
+}
+/* Sincronía entre las dos vistas del muestrario */
+let mBC=null;
+function mAviso(tipo,txt){if(!MUESTRA)return;try{if(tipo==='sync'&&mBC)mBC.postMessage('sync');if(parent!==window)parent.postMessage({fichar:'muestra',tipo,vista:VISTA,txt:txt||''},location.origin);}catch(e){}}
+function mRecargar(){try{const d=JSON.parse(localStorage.getItem(MKEY)||'null');if(!d||!d.emp)return;S.demo=d;EMP=d.emp;M=d.m||[];render();}catch(e){}}
+if(MUESTRA){
+  window.addEventListener('storage',ev=>{if(ev.key===MKEY)mRecargar();});
+  try{mBC=new BroadcastChannel('fichar_muestra');mBC.onmessage=()=>mRecargar();}catch(e){}
+  window.addEventListener('message',ev=>{if(ev.origin!==location.origin||!ev.data||ev.data.fichar!=='shell')return;
+    if(ev.data.tema){S.cfg.tema=ev.data.tema==='light'?'light':'dark';save();applyTema();}});
 }
 
 /* ====== FIREBASE ====== */
@@ -407,6 +434,7 @@ function adminOk(){if($('#f_pin').value!==ADMIN_PIN)return toast('PIN incorrecto
   <label>Límite de personas del plan</label><div class="chips">${[5,10,20,50].map(n=>`<button class="chip" onclick="adm({limiteEmpleados:${n}},'Límite: ${n}')">${n}</button>`).join('')}</div>`:'<p class="mut">Las acciones de plan requieren entrar con la cuenta de administrador.</p>'}
   ${FB_ON&&me?`<label>Abrir otra empresa por ID</label><input id="f_eid"><button class="btn sec" onclick="admAbrir()">Abrir como dueño</button>`:''}
   ${!FB_ON?'<button class="btn amb" onclick="S.demo=null;demoInit();closeSheet();render();toast(\'Demo reiniciada\')">Reiniciar datos de demo</button>':''}
+  <a class="btn" style="text-align:center;text-decoration:none;background:var(--card2);color:var(--tx);border:1px solid var(--ac)" href="muestrario.html">🖥️ Muestrario en vivo (pantalla doble)</a>
   <button class="btn red" onclick="borrarTodo()">Borrar datos locales de este teléfono</button><button class="btn sec" onclick="closeSheet()">Cerrar</button>`);}
 function adm(p,ok){closeSheet();patchEmp(p,ok);}
 function admAbrir(){const id=($('#f_eid').value||'').trim();if(!id)return;S.emp={id,rol:'owner'};save();closeSheet();listen();go('equipo');}
@@ -424,7 +452,7 @@ function borrarTodo(){if(!confirm('Esto borra lo guardado en este teléfono. Los
 applyTema();
 if(FB_ON)fbInit();else{demoInit();booted=true;}
 render();
-setTimeout(()=>{const s=$('#splash');s.style.opacity='0';setTimeout(()=>s.remove(),500);},1300);
+setTimeout(()=>{const s=$('#splash');s.style.opacity='0';setTimeout(()=>s.remove(),500);},MUESTRA?500:1300);
 setInterval(()=>{if(!$('#ov').innerHTML&&(tab==='fichar'||tab==='equipo'))render();},30000);
 </script>
 </body></html>

@@ -1,9 +1,10 @@
-// sw-fichar.js — Service Worker FichAR v1.1.0
+// sw-fichar.js — Service Worker FichAR v1.2.0
 // cache-first para el shell, red primero para el resto, offline completo
-const CACHE_NAME = 'fichar-v1.1.0';
+const CACHE_NAME = 'fichar-v1.2.0';
 const SHELL = [
   '/',
   '/index.html',
+  '/muestrario.html',
   '/manifest.json',
   '/icon-192.png',
   'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',
@@ -24,7 +25,9 @@ self.addEventListener('fetch', e => {
   if (u.hostname.endsWith('googleapis.com') || u.hostname.endsWith('firebaseio.com')) return; // Firestore/Auth siempre en vivo
   if (u.pathname.startsWith('/ayuda')) return; // la guía siempre en vivo, no pisa el shell
   if (r.mode === 'navigate') {
-    e.respondWith(fetch(r).then(res => { const c = res.clone(); caches.open(CACHE_NAME).then(x => x.put('/index.html', c)); return res; }).catch(() => caches.match('/index.html')));
+    // cada página se guarda con su propio nombre (index o muestrario), sin mezclarlas
+    const key = u.pathname.endsWith('muestrario.html') ? '/muestrario.html' : '/index.html';
+    e.respondWith(fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE_NAME).then(x => x.put(key, c)); } return res; }).catch(() => caches.match(key)));
     return;
   }
   e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => { if (res.ok && u.origin === location.origin) { const c = res.clone(); caches.open(CACHE_NAME).then(x => x.put(r, c)); } return res; })));
